@@ -2043,7 +2043,7 @@ function eDomTema(){
   return{tema:best.tema||'tema actual',v:Math.max(0,Math.min(100,Math.round(v))),fecha:best.fecha};
 }
 function temaPill(){
-  const d=eDomTema();if(!d)return'';
+  const d=eDomTema();if(!d||eFaseActual()!==eFaseSesion())return''; // el tema de una fase ya terminada no se muestra
   // En 100 el tema queda superado; el instructor decide cuándo pasar al siguiente (nuevo Tema desde 0)
   const n=eHace(d.fecha);
   if(d.v>=100)return `<span class="pill ptema${eViejoCls(n)}" title="El instructor lo dio por superado">✅ ${esc(d.tema)}: superado · instructor, ${esc(eFechaCorta(d.fecha))}${eViejoTxt(n)}</span>`;
@@ -2063,7 +2063,14 @@ const eViejoCls=n=>n?' viejo':'',eViejoTxt=n=>n?` <span class="hace">· hace ${n
 /* Dominio de la fase = temas en 100% ÷ temas de la fase en «🗺️ Temas» (la misma cuenta del instructor).
    El criterio sigue siendo suyo: él decide cuándo un tema llega a 100; la app solo suma.
    Sin lista de temas para esa fase, se usa el «Dominio %» que escribió en la sesión (como antes). */
-function eFaseActual(){
+// Si todos los temas de esa fase ya están en 100 % y la fase siguiente tiene temas cargados, se pasa sola a la siguiente
+// (aunque la última sesión todavía diga la fase anterior).
+function faseAvanza(f,ts,pct){if(!f)return f;const num=x=>+(String(x).match(/\d+/)||[0])[0];
+  for(let i=0;i<5;i++){const de=ts.filter(t=>t.fase===f);if(!de.length||de.some(t=>pct(t)!==100))break;
+    const sig=[...new Set(ts.map(t=>t.fase))].filter(x=>num(x)>num(f)).sort((a,b)=>num(a)-num(b))[0];if(!sig)break;f=sig}
+  return f}
+function eFaseActual(){return faseAvanza(eFaseSesion(),E.temas||[],t=>temaPct(t))}
+function eFaseSesion(){
   let best=null;
   for(const s of Object.values(E.ses)){if(!s.fase)continue;if(!best||s.fecha>best.fecha||(s.fecha===best.fecha&&(s.edited||'')>(best.edited||'')))best=s}
   if(best)return best.fase;

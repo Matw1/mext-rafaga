@@ -396,6 +396,7 @@ body.bnav #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* Atajos de teclado: solo en PC */
 @media (hover:none),(pointer:coarse){.kbd,.foot{display:none!important}}
 .emanana{--kc:var(--esc);border-left:4px solid var(--esc)}
+.cpdias{display:block;margin-top:4px;font-size:.82rem;font-weight:700;color:var(--accent)}.cpdias b{font-size:1rem}
 /* ===== Fondo propio (imagen de este dispositivo; la paleta sale de la imagen) ===== */
 #fondo{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:var(--bg) center/cover no-repeat;pointer-events:none;animation:aFade .6s both}
 #fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fvel,.35);transition:opacity .2s}
@@ -1267,10 +1268,13 @@ function hoyHtml(){
 }
 /* Titular del inicio: la fase y su dominio salen de lo que el instructor pone en Notion (Fase, temas en 100 %, Dominio %).
    Antes era una fecha de «checkpoint» fija en el código. */
+// Fin (checkpoint) de cada fase, según el instructor
+const CHECKPOINTS={'Fase 1':'2026-11-26','Fase 2':'2027-03-06'};
+function cpTxt(fase){const f=CHECKPOINTS[String(fase||'').trim()];if(!f)return '';const n=Math.ceil((new Date(f+'T23:59:59')-Date.now())/864e5);if(n<0)return '';const fe=new Date(f+'T12:00:00').toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.','');return `<span class="cpdias">⏳ Checkpoint ${n===0?'<b>hoy</b>':`en <b>${n}</b> día${n===1?'':'s'}`} · ${fe}</span>`}
 function faseTitular(){
   const d=eDominioFase();if(!d)return 'Camino al examen';
   const n=eHace(d.fecha),v=String(d.v).replace('.',',');
-  return `${esc(d.fase)} · <span style="color:var(--accent)">${v}% dominado</span><small class="hsub">${d.temas?`${d.dom} de ${d.n} temas`:'según el instructor'}${n?` · dato de hace ${n} días`:''}</small>`;
+  return `${esc(d.fase)} · <span style="color:var(--accent)">${v}% dominado</span><small class="hsub">${d.temas?`${d.dom} de ${d.n} temas`:'según el instructor'}${n?` · dato de hace ${n} días`:''}</small>`+cpTxt(d.fase);
 }
 function renderHome(){
   const td=S.days[today()]||{n:0,ok:0},bufN=Object.keys(S.buffer).length,m=S.settings.mode;

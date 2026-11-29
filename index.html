@@ -2441,8 +2441,9 @@ function temaDeSesion(t){
   return best&&(!t.edited||best.fecha>t.edited.slice(0,10))?best:null;
 }
 function temaPct(t){const s=temaDeSesion(t);let v=s?s.domTema:t.dom;if(typeof v!=='number')return null;if(v>0&&v<1)v*=100;return Math.max(0,Math.min(100,Math.round(v)))}
+const ordF=(fs,ts,pct)=>{const num=x=>+(String(x).match(/\d+/)||[0])[0],fin=f=>{const l=ts.filter(t=>t.fase===f);return l.length&&l.every(t=>pct(t)===100)};return fs.slice().sort((a,b)=>(fin(a)-fin(b))||(num(a)-num(b)))}; // fases terminadas al final
 function renderTemas(){
-  const[st,sc]=eStatus(),ts=E.temas||[],fases=[...new Set(ts.map(t=>t.fase))];
+  const[st,sc]=eStatus(),ts=E.temas||[],fases=ordF([...new Set(ts.map(t=>t.fase))],ts,t=>temaPct(t));
   const actual=eFaseActual();
   $('#app').innerHTML=`<div class="estudio">${tabsHtml('estudio')}
     <div class="etop"><h1><span class="ejp">毎日の勉強</span>Estudio diario</h1><span class="sp"></span><button class="btn" data-e="refresh">↻ Actualizar</button></div>

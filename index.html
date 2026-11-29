@@ -395,6 +395,7 @@ body.bnav #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .chart h3{color:var(--text);letter-spacing:.06em}
 /* Atajos de teclado: solo en PC */
 @media (hover:none),(pointer:coarse){.kbd,.foot{display:none!important}}
+.emanana{--kc:var(--esc);border-left:4px solid var(--esc)}
 /* ===== Fondo propio (imagen de este dispositivo; la paleta sale de la imagen) ===== */
 #fondo{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:var(--bg) center/cover no-repeat;pointer-events:none;animation:aFade .6s both}
 #fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fvel,.35);transition:opacity .2s}
@@ -1253,6 +1254,8 @@ function hoyHtml(){
     const seguir=pri&&hecho&&E.ultimo&&E.ultimo.id===s.id; // vuelve al punto exacto donde ibas
     h+=fila(`data-e="${seguir?'volver':'open'}" data-id="${esc(s.id)}"`,ICO.libro,esc((s.fecha===today()?'':'Pendiente · ')+(s.titulo||'Sesión')),sub,pri);
   }else h+=fila('data-e="tab-estudio"',ICO.libro,'Aún no hay sesión para hoy','Toca para abrir Estudio y actualizar',false);
+  {const lim=today(new Date(Date.now()-3*864e5)),cm=list.find(x=>x.fecha>=lim&&x.blocks&&eParse(x.blocks).manana.some(m=>m.blocks.length));
+    if(cm){const m=eParse(cm.blocks).manana[0];h+=fila(`data-e="manana" data-id="${esc(cm.id)}"`,ICO.libro,'📚 Estudia para mañana',esc(m.title||cm.titulo||'Repaso'),false)}}
   if(Object.keys(S.buffer).length)h+=fila('data-mode="buf"',ICO.repite,'Repasar errores','Una ráfaga corta con lo que fallaste',false);
   const nueva=lessons().find(x=>!lessonKeys(x.id).some(k=>S.items[k]));
   if(nueva)h+=fila(`data-mode="day:${esc(nueva.id)}"`,'日','Lección nueva',esc(nueva.titulo||'Día estudiado'),false);
@@ -1472,21 +1475,21 @@ function eRecuperaCron(){let n=0;
 const eWork=id=>E.work[id]||(E.work[id]={ans:{},tim:{},sent:null});
 
 /* ---------- Lectura del formato del instructor ---------- */
-const E_MARKS=[[/^🎙|^🎤/,'tarea'],[/^📘/,'consulta'],[/^✍️|^✍/,'tarea'],[/^⚡/,'practica'],[/^✅/,'fuera'],[/^🧑‍🏫|^👨‍🏫|^👩‍🏫/,'feedback'],[/^📤/,'entrega'],[/^🎮/,'juego'],[/^🔍.*correcci[oó]n/i,'correccion'],[/^🔍/,'tarea']]; // 🔍 sin «Corrección» (p. ej. «🔍 Análisis de errores») es una actividad
+const E_MARKS=[[/^📚/,'manana'],[/^🎙|^🎤/,'tarea'],[/^📘/,'consulta'],[/^✍️|^✍/,'tarea'],[/^⚡/,'practica'],[/^✅/,'fuera'],[/^🧑‍🏫|^👨‍🏫|^👩‍🏫/,'feedback'],[/^📤/,'entrega'],[/^🎮/,'juego'],[/^🔍.*correcci[oó]n/i,'correccion'],[/^🔍/,'tarea']]; // 🔍 sin «Corrección» (p. ej. «🔍 Análisis de errores») es una actividad
 const E_LABEL={oral:'🎙️ Speaking',consulta:'📘 Consulta',tarea:'✍️ Tarea',practica:'⚡ Práctica',fuera:'✅ Fuera de la app',feedback:'🧑‍🏫 Retroalimentación'};
 const ptxt=rt=>(rt||[]).map(r=>r.t).join('');
 function eParse(blocks){
-  const out={intro:[],secs:[],feedback:[],corr:[]};let cur=null;
+  const out={intro:[],secs:[],feedback:[],corr:[],manana:[]};let cur=null;
   for(const b of blocks||[]){
     if(b.type==='heading_1'||b.type==='heading_2'){
       const text=ptxt(b.rt).trim(),mk=E_MARKS.find(([re])=>re.test(text));
       const kind=mk?mk[1]:'texto';
       let title=text.replace(/^(\p{Extended_Pictographic}|️|‍|\s)+/u,'');
-      title=title.replace(/^(Consulta|Tarea|Práctica|Practica|Fuera de la app|Retroalimentación|Entrega|Speaking|Oral|Producción oral)\s*[:：]?\s*/i,'');
+      title=title.replace(/^(Consulta|Tarea|Práctica|Practica|Fuera de la app|Retroalimentación|Entrega|Speaking|Oral|Producción oral|Estudio para mañana|Estudio)\s*[:：]?\s*/i,'');
       const mm=title.match(/\s*[·\-–(]\s*(\d+)\s*min\)?\s*$/i);
       if(mm)title=title.slice(0,mm.index).trim();
       cur={id:b.id,kind,title,min:mm?+mm[1]:null,blocks:[],items:[],head:text,oral:/^(🎙|🎤)/u.test(text)};
-      if(kind==='feedback')out.feedback.push(cur);else if(kind==='correccion')out.corr.push(cur);else out.secs.push(cur);
+      if(kind==='feedback')out.feedback.push(cur);else if(kind==='manana')out.manana.push(cur);else if(kind==='correccion')out.corr.push(cur);else out.secs.push(cur);
       continue;
     }
     if(!cur){out.intro.push(b);continue}
@@ -2008,6 +2011,7 @@ function renderSesion(){
     ${locked?'':`<div class="ebar"><span>⏱ Total <b id="eTotal">${eFmt(tot)}</b></span>${run?`<span class="muted small">En curso: ${esc((p.secs.find(x=>x.id===run)||{}).title||'')}</span>`:'<span class="muted small">Toca ▶ en cada actividad para cronometrarla</span>'}</div>`}
     ${pi===0&&p.intro.length?`<div class="ebody eintro">${eBlocks(p.intro)}</div>`:''}
     <div class="epagina">${(pags[pi]||[]).join('')}</div>
+    ${pi===np-1&&p.manana.length?p.manana.map(m=>`<section class="esec emanana"><div class="ehead"><div><span class="ek">📚 Estudia para mañana</span><b>${esc(m.title||'Repaso')}</b></div></div><div class="ebody">${eBlocks(m.blocks)}</div></section>`).join(''):''}
     ${pi===np-1&&p.feedback.length?p.feedback.map(f=>`<details class="esec efb" open><summary><span class="ek">${E_LABEL.feedback}</span> <b>Resumen ${esc(f.title||'del instructor')}</b></summary><div class="ebody">${eBlocks(f.blocks)}</div></details>`).join(''):''}
     ${nav}
     <div class="eactions"${pi<np-1?' hidden':''}>${remota?`<div class="muted small">Sesión ${esc((E_CHIP[s.estado]||s.estado).toLowerCase())}: ${ent?'debajo de cada consigna ves tu respuesta y la corrección del instructor.':'tus respuestas están en «📤 Tu entrega».'}</div>`:locked?`<div class="muted small">Entregada el ${new Date(w.sent.at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${E.outbox.some(o=>o.page===s.id)?' · se enviará cuando haya conexión':(E.sinNotion||[]).includes(s.id)?' · ⚠ todavía no llegó a Notion; se reintenta sola (si mañana sigue así, avisa)':' · recibida'}</div>`
@@ -2570,6 +2574,7 @@ function eClick(t){
   else if(a==='lado')ladoToggle(t.dataset.id);
   else if(a==='tabla-img')tablaImagen();
   else if(a==='tabla-cerrar'){history.replaceState(null,'',location.pathname);view='home';render()}
+  else if(a==='manana'){E.pag=E.pag||{};E.pag[t.dataset.id]=999;eSave();eOpen=t.dataset.id;view='sesion';render()}
   else if(a==='open'){eOpen=t.dataset.id;view='sesion';render();bSync();if(!E.ultimo||E.ultimo.id!==eOpen){E.ultimo={id:eOpen,y:0,sec:'',t:Date.now()};eSave()}}
   else if(a==='volver'){const u=E.ultimo;if(!u||!E.ses[u.id])return;eOpen=u.id;view='sesion';render();bSync();requestAnimationFrame(()=>window.scrollTo(0,u.y||0))}
   else if(a==='back'){lupaCerrar();if(eOpen){const w=eWork(eOpen);if(eRunning(w)){eStopAll(w);eSave()}}view='estudio';eOpen=null;render()}

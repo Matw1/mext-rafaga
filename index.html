@@ -397,6 +397,8 @@ body.bnav #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (hover:none),(pointer:coarse){.kbd,.foot{display:none!important}}
 .emanana{--kc:var(--esc);border-left:4px solid var(--esc)}
 .cpdias{display:block;margin-top:4px;font-size:.82rem;font-weight:700;color:var(--accent)}.cpdias b{font-size:1rem}
+/* Fondo liso y sin brillo, para no distraer la vista mientras estudias (sin el dibujo de olas) */
+body,body::before{background-image:none}
 /* ===== Fondo propio (imagen de este dispositivo; la paleta sale de la imagen) ===== */
 #fondo{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:var(--bg) center/cover no-repeat;pointer-events:none;animation:aFade .6s both}
 #fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fvel,.35);transition:opacity .2s}
@@ -1281,7 +1283,7 @@ function renderHome(){
   const exam=daysTo('2027-06-15'),cp=daysTo('2026-11-26'),total=daysTo('2027-06-15')-daysTo('2026-07-29');
   const prog=Math.min(1,Math.max(0,1-exam/total)),C=2*Math.PI*44,mode=[m,modeLabel(m)];
   $('#app').innerHTML=`${tabsHtml('juego')}
-    <div class="row"><div class="brand"><span class="hanko">朱</span><div><b>MEXT Ráfaga${nivelBadge()}</b><small>Modo aburrimiento · 60–90 s</small></div></div></div>
+    <div class="row"><div class="brand"><span class="hanko">朱</span><div><b>MEXT 日本語${nivelBadge()}</b><small>Modo aburrimiento · 60–90 s</small></div></div></div>
     ${espacioAviso()}${hoyHtml()}
     <section class="hero">
       <div class="ring" aria-label="${exam} días para el examen">

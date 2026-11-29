@@ -1,7 +1,7 @@
 {
-  "name": "MEXT Ráfaga",
+  "name": "MEXT 日本語",
   "id": "/mext-rafaga/",
-  "short_name": "Ráfaga",
+  "short_name": "MEXT 日本語",
   "description": "Micro-drills de japonés de 60–90 s para el examen MEXT.",
   "lang": "es",
   "start_url": "./index.html",

@@ -399,6 +399,17 @@ body.bnav #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .cpdias{display:block;margin-top:4px;font-size:.82rem;font-weight:700;color:var(--accent)}.cpdias b{font-size:1rem}
 /* Fondo liso y sin brillo, para no distraer la vista mientras estudias (sin el dibujo de olas) */
 body,body::before{background-image:none}
+/* ===== Modo flow en las tareas: menos ruido, foco en la pregunta activa, lectura cómoda ===== */
+body.flujo #app{max-width:680px}
+.flujo-prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.flujo-prog i{display:block;height:100%;width:calc(var(--p) * 100%);background:var(--accent);border-radius:0 3px 3px 0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+body.flujo #etoc{opacity:.3;transition:opacity .25s}body.flujo #etoc:hover,body.flujo #etoc:focus-within{opacity:1}
+@media (prefers-reduced-motion:reduce){.flujo-prog i{transition:none}}
+body.flujo .ebar .muted.small{display:none}
+body.flujo .eitem{padding:14px 10px;margin:0 -10px;border-radius:14px;font-size:1.04rem;line-height:1.7;transition:background-color .25s,opacity .25s,box-shadow .25s}
+body.flujo .eitem:focus-within{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
+body.flujo .esec:has(.eitem:focus-within) .eitem:not(:focus-within){opacity:.5}
+body.flujo .eitem textarea,body.flujo .eitem input[type=text]{font-size:1.05rem;line-height:1.6}
 /* ===== Fondo propio (imagen de este dispositivo; la paleta sale de la imagen) ===== */
 #fondo{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:var(--bg) center/cover no-repeat;pointer-events:none;animation:aFade .6s both}
 #fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fvel,.35);transition:opacity .2s}
@@ -1426,7 +1437,7 @@ const ICO={casa:SVG_('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1
   repite:SVG_('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>')};
 new MutationObserver(()=>{cancelAnimationFrame(bnavPintar.r);bnavPintar.r=requestAnimationFrame(bnavPintar)}).observe(document.getElementById('app'),{childList:true});
 function bnavPintar(){let el=document.getElementById('bnav');const ver=!['drill','sesion','simu','tabla'].includes(view);
-  document.body.classList.toggle('bnav',ver);
+  document.body.classList.toggle('bnav',ver);document.body.classList.toggle('flujo',view==='sesion');
   if(!ver){if(el)el.remove();return}
   if(!el){el=document.createElement('nav');el.id='bnav';el.setAttribute('aria-label','Navegación');document.body.appendChild(el)}
   const act=view==='estudio'?'estudio':view==='prog'?'prog':view==='stats'?'stats':'home';
@@ -2016,6 +2027,7 @@ function renderSesion(){
     <div class="row"><button class="icon-btn" data-e="back" aria-label="Volver">←</button><div style="min-width:0"><div class="muted small">${esc(eFecha(s.fecha))}</div><b class="etitle">${esc(s.titulo||'Sesión')}</b></div><span class="sp"></span>${eChip(s)}</div>
     ${locked?'':`<div class="ebar"><span>⏱ Total <b id="eTotal">${eFmt(tot)}</b></span>${run?`<span class="muted small">En curso: ${esc((p.secs.find(x=>x.id===run)||{}).title||'')}</span>`:'<span class="muted small">Toca ▶ en cada actividad para cronometrarla</span>'}</div>`}
     ${pi===0&&p.intro.length?`<div class="ebody eintro">${eBlocks(p.intro)}</div>`:''}
+    <div class="flujo-prog" aria-hidden="true" style="--p:${((pi+1)/np).toFixed(3)}"><i></i></div>
     <div class="epagina">${(pags[pi]||[]).join('')}</div>
     ${pi===np-1&&p.manana.length?p.manana.map(m=>`<section class="esec emanana"><div class="ehead"><div><span class="ek">📚 Estudia para mañana</span><b>${esc(m.title||'Repaso')}</b></div></div><div class="ebody">${eBlocks(m.blocks)}</div></section>`).join(''):''}
     ${pi===np-1&&p.feedback.length?p.feedback.map(f=>`<details class="esec efb" open><summary><span class="ek">${E_LABEL.feedback}</span> <b>Resumen ${esc(f.title||'del instructor')}</b></summary><div class="ebody">${eBlocks(f.blocks)}</div></details>`).join(''):''}

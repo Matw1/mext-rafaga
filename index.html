@@ -14,17 +14,17 @@
 <style>
 /* ===== Tema 和紙 (claro) ===== */
 :root{--bg:#f6f0e4;--surface:#fffdf8;--surface2:#f2eadb;--text:#211b17;--muted:#74695e;--line:#e4d8c4;
-  --accent:#d63a2f;--accent2:#b07d12;--accent-t:#fff;--ok:#1d8a50;--okbg:#e2f3e8;--bad:#c9302c;--badbg:#fbe6e2;--warn:#b26b00;--warnbg:#fbefd9;--amar:#e3b100;--focus:#2457d6;
-  --glow:rgba(214,58,47,.18);--shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.07);
+  --accent:#2f6fb0;--accent2:#b07d12;--accent-t:#fff;--ok:#1d8a50;--okbg:#e2f3e8;--bad:#c9302c;--badbg:#fbe6e2;--warn:#b26b00;--warnbg:#fbefd9;--amar:#e3b100;--focus:#2457d6;
+  --glow:rgba(47,111,176,.18);--shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.07);
   --part:#0b8aa3;--jita:#7348d1;--ctr:#bb7400;--kanji:#d63a2f;--syn:#1c9459;--morph:#c23c7c;--mix:#211b17;--buf:#b26b00;--dia:#2563c9;--days:#2563c9;--esc:#0f8a6a;--prod:#0f8a6a;--cel:#0b93c9}
 /* ===== Tema 夜 (oscuro) ===== */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0e1b;--surface:#161a2d;--surface2:#1f2440;--text:#f2efe8;--muted:#a2a5bc;--line:#2a2f4f;
-  --accent:#ff5a4e;--accent2:#ffc857;--accent-t:#1a0705;--ok:#3ddc84;--okbg:rgba(61,220,132,.13);--bad:#ff6b6b;--badbg:rgba(255,107,107,.13);--warn:#ffb347;--warnbg:rgba(255,179,71,.13);--amar:#ffd84d;--focus:#8fb0ff;
-  --glow:rgba(255,90,78,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  --accent:#6fa8e0;--accent2:#ffc857;--accent-t:#06182b;--ok:#3ddc84;--okbg:rgba(61,220,132,.13);--bad:#ff6b6b;--badbg:rgba(255,107,107,.13);--warn:#ffb347;--warnbg:rgba(255,179,71,.13);--amar:#ffd84d;--focus:#8fb0ff;
+  --glow:rgba(111,168,224,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
   --part:#3cc8e6;--jita:#ad90ff;--ctr:#ffb84d;--kanji:#ff6b5e;--syn:#4fe090;--morph:#ff7ab6;--mix:#f2efe8;--buf:#ffb347;--dia:#7fb2ff;--days:#7fb2ff;--esc:#4fd1a8;--prod:#4fd1a8;--cel:#62d2ff}}
 :root[data-theme="dark"]{--bg:#0c0e1b;--surface:#161a2d;--surface2:#1f2440;--text:#f2efe8;--muted:#a2a5bc;--line:#2a2f4f;
-  --accent:#ff5a4e;--accent2:#ffc857;--accent-t:#1a0705;--ok:#3ddc84;--okbg:rgba(61,220,132,.13);--bad:#ff6b6b;--badbg:rgba(255,107,107,.13);--warn:#ffb347;--warnbg:rgba(255,179,71,.13);--amar:#ffd84d;--focus:#8fb0ff;
-  --glow:rgba(255,90,78,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  --accent:#6fa8e0;--accent2:#ffc857;--accent-t:#06182b;--ok:#3ddc84;--okbg:rgba(61,220,132,.13);--bad:#ff6b6b;--badbg:rgba(255,107,107,.13);--warn:#ffb347;--warnbg:rgba(255,179,71,.13);--amar:#ffd84d;--focus:#8fb0ff;
+  --glow:rgba(111,168,224,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
   --part:#3cc8e6;--jita:#ad90ff;--ctr:#ffb84d;--kanji:#ff6b5e;--syn:#4fe090;--morph:#ff7ab6;--mix:#f2efe8;--buf:#ffb347;--dia:#7fb2ff;--days:#7fb2ff;--esc:#4fd1a8;--prod:#4fd1a8;--cel:#62d2ff}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -84,7 +84,7 @@ h3{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mu
 
 /* ===== Botón principal ===== */
 .start{position:relative;width:100%;margin-top:16px;border:0;border-radius:20px;padding:18px 20px;display:flex;align-items:center;gap:16px;text-align:left;color:#fff;
-  background:linear-gradient(120deg,#e8453a,#c4252b 55%,#8e1a3a);box-shadow:0 10px 30px var(--glow),inset 0 1px 0 rgba(255,255,255,.25);overflow:hidden}
+  background:linear-gradient(120deg,#3f82c4,#2f6fb0 55%,#1f4a80);box-shadow:0 10px 30px var(--glow),inset 0 1px 0 rgba(255,255,255,.25);overflow:hidden}
 .start::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);transform:translateX(-100%);animation:shine 3.2s ease-in-out infinite}
 @keyframes shine{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 .start .play{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:1.4rem}
@@ -455,7 +455,7 @@ button:active:not(:disabled),.ecard:active,.lesson:active,.mode:active{transform
   .ecard:hover,.lesson:hover,.mode:hover,.card.chart:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.10)}
   .btn:hover,.icon-btn:hover,.eletra:hover,.tk-opt:hover,.lp-chip:hover,.etimer:hover,.elupa:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
   .icon-btn:hover{transform:translateY(-1px) rotate(-4deg)}
-  .start:hover{transform:translateY(-3px) scale(1.01);box-shadow:0 14px 34px rgba(200,40,40,.28)}
+  .start:hover{transform:translateY(-3px) scale(1.01);box-shadow:0 14px 34px rgba(47,111,176,.28)}
   .start:hover .play{animation:aPop .5s}
   #etoc button:hover i{width:32px}
   .etw tr{transition:background-color .15s}.etw tr:hover td{background:color-mix(in srgb,var(--part) 7%,transparent)}
@@ -1285,7 +1285,7 @@ function renderHome(){
     ${espacioAviso()}${hoyHtml()}
     <section class="hero">
       <div class="ring" aria-label="${exam} días para el examen">
-        <svg viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
+        <svg viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#9cc7ef"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
           <circle cx="50" cy="50" r="44" fill="none" stroke="var(--surface2)" stroke-width="9"/>
           <circle cx="50" cy="50" r="44" fill="none" stroke="url(#g1)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-prog)).toFixed(1)}"/></svg>
         <div class="in"><div><b>${exam}</b><small>días</small></div></div>

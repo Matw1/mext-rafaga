@@ -403,13 +403,16 @@ body,body::before{background-image:none}
 body.flujo #app{max-width:680px}
 .flujo-prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .flujo-prog i{display:block;height:100%;width:calc(var(--p) * 100%);background:var(--accent);border-radius:0 3px 3px 0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-body.flujo #etoc{opacity:.3;transition:opacity .25s}body.flujo #etoc:hover,body.flujo #etoc:focus-within{opacity:1}
+body.flujo #etoc{opacity:.3;transition:opacity .25s}body.flujo #etoc:hover,body.flujo #etoc:focus-within{opacity:1}body.flujo #etoc .toc-p{display:none}
 @media (prefers-reduced-motion:reduce){.flujo-prog i{transition:none}}
 body.flujo .ebar .muted.small{display:none}
 body.flujo .eitem{padding:14px 10px;margin:0 -10px;border-radius:14px;font-size:1.04rem;line-height:1.7;transition:background-color .25s,opacity .25s,box-shadow .25s}
 body.flujo .eitem:focus-within{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
 body.flujo .esec:has(.eitem:focus-within) .eitem:not(:focus-within){opacity:.5}
 body.flujo .eitem textarea,body.flujo .eitem input[type=text]{font-size:1.05rem;line-height:1.6}
+/* Une con una línea */
+.eitem:focus{outline:none}
+.eunir{flex-direction:column;align-items:stretch}.eunir .eletra{text-align:left}.eletra.usada{opacity:.4}
 /* ===== Fondo propio (imagen de este dispositivo; la paleta sale de la imagen) ===== */
 #fondo{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:var(--bg) center/cover no-repeat;pointer-events:none;animation:aFade .6s both}
 #fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fvel,.35);transition:opacity .2s}
@@ -1514,6 +1517,14 @@ function eParse(blocks){
     const isItem=interactive&&(b.type==='numbered_list_item'||b.type==='bulleted_list_item'||b.type==='to_do');
     if(isItem){cur.items.push(b);cur.blocks.push({type:'_item',idx:cur.items.length-1})}else cur.blocks.push(b);
   }
+  // «Une con una línea»: opciones a) b) c)… compartidas, escritas aparte de los ítems
+  for(const sec of out.secs){
+    if(sec.items.length<2)continue;
+    const ops=[],usados=[];
+    sec.blocks.forEach((b,i)=>{if(b.type==='_item')return;const ls=ptxt(b.rt||[]).split(/\n/).map(x=>x.trim()).filter(Boolean);
+      if(ls.length&&ls.every(l=>/^[a-hA-H][)\.]\s*\S/.test(l))){ls.forEach(l=>ops.push({k:l[0].toLowerCase(),t:l.slice(2).trim()}));usados.push(i)}});
+    if(ops.length>=2&&!sec.items.some(b=>eLetras(ptxt(b.rt)))){sec.opts=ops;sec.blocks=sec.blocks.filter((_,i)=>!usados.includes(i))}
+  }
   return out;
 }
 
@@ -1808,7 +1819,7 @@ function eItemHtml(sid,sec,b,idx,locked,corr,remoto){
       :`<div class="eprompt"><span class="enum">${idx+1}</span><div>${eRich(b.rt)}</div></div><div class="eresp" lang="ja">${r.r?eRespHtml(r.r,corr):'<span class="muted">(sin respuesta)</span>'}</div>`;
     return `<div class="eitem${corr&&corr.v?' v-'+corr.v:''}">${resp}${r.duda?`<div class="muted small">❓ Tu duda: ${esc(r.nota||'')}</div>`:''}${eVerdHtml(corr,r.r)}</div>`;
   }
-  return eItemHtmlBase(sid,sec,b,idx,locked).replace(/^<div class="eitem">/,`<div class="eitem${corr&&corr.v?' v-'+corr.v:''}">`).replace(/<\/div>$/,eVerdHtml(corr)+'</div>');
+  return eItemHtmlBase(sid,sec,b,idx,locked).replace(/^<div class="eitem" tabindex="-1">/,`<div tabindex="-1" class="eitem${corr&&corr.v?' v-'+corr.v:''}">`).replace(/<\/div>$/,eVerdHtml(corr)+'</div>');
 }
 function eRespHtml(r,c){const am=String(r||'').match(AU_MARCA);if(am)return auVista(am,r);const sp=eSplitFix(c),d=sp&&[...r].length>2?eDiff(r,sp.fix):null;return d?d.a:esc(r)}
 /* Opciones con letra dentro de la consigna («… a) で b) に c) を»): se responden tocando la letra.
@@ -1909,11 +1920,14 @@ function eItemHtmlBase(sid,sec,b,idx,locked){
       <div class="eletras" lang="ja">${B.ops.map(o=>`<button class="eletra${a.r===o?' on':''}" data-e="pick" data-it="${b.id}" data-o="${esc(o)}" ${dis}>${esc(o)}</button>`).join('')}</div>`}
     else if(L){field=`<div class="eprompt"><span class="enum">${idx+1}</span><div>${esc(L.q)}${b.kids?`<div class="ekids">${eBlocks(b.kids)}</div>`:''}</div></div>
       <div class="eletras" lang="ja">${L.ops.map(o=>{const v=o.k+') '+o.t;return `<button class="eletra${a.r===v?' on':''}" data-e="pick" data-it="${b.id}" data-o="${esc(v)}" ${dis}><b>${esc(o.k)}</b> ${esc(o.t)}</button>`}).join('')}</div>`}
+    else if(sec.opts){const ya=new Set(sec.items.filter(x=>x.id!==b.id).map(x=>(w.ans[x.id]||{}).r).filter(Boolean));
+      field=`<div class="eprompt"><span class="enum">${idx+1}</span><div>${ePromptHtml(b)}</div></div>
+      <div class="eletras eunir" lang="ja">${sec.opts.map(o=>{const v=o.k+') '+o.t;return `<button class="eletra${a.r===v?' on':ya.has(v)?' usada':''}" data-e="pick" data-it="${b.id}" data-o="${esc(v)}" ${dis}><b>${esc(o.k)}</b> ${esc(o.t)}</button>`}).join('')}</div>`}
     else field=`<div class="eprompt"><span class="enum">${idx+1}</span><div>${ePromptHtml(b)}</div></div>`+
       (sec.oral?auHtml(b.id,a,locked):sec.kind==='tarea'?`<textarea rows="2" data-a="r" data-it="${b.id}" ${ja} ${dis} placeholder="Escribe tu respuesta">${esc(a.r||'')}</textarea>`
         :`<input type="text" data-a="r" data-it="${b.id}" ${ja} ${dis} placeholder="Respuesta" value="${esc(a.r||'')}">`);
   }
-  return `<div class="eitem">${field}
+  return `<div class="eitem" tabindex="-1">${field}
     <div class="eduda"><label><input type="checkbox" data-a="duda" data-it="${b.id}" ${a.duda?'checked':''} ${dis}> Tengo duda</label>
     ${a.duda?`<input type="text" data-a="nota" data-it="${b.id}" ${ja} ${dis} placeholder="¿Qué no te queda claro? (nota para el instructor)" value="${esc(a.nota||'')}">`:''}</div></div>`;
 }
@@ -2584,7 +2598,11 @@ function eClick(t){
   else if(a==='sim-back'){view='estudio';render()}
   else if(a==='pick'){const w=eWork(eOpen);if(w.sent)return;eAutoTimer(t);const an=w.ans[t.dataset.it]||(w.ans[t.dataset.it]={});
     an.r=an.r===t.dataset.o?'':t.dataset.o;an.t=Date.now();bMark(eOpen,'a:'+t.dataset.it);eSave();bSoon(2500);
-    t.parentNode.querySelectorAll('.eletra').forEach(x=>x.classList.toggle('on',x.dataset.o===an.r))}
+    t.parentNode.querySelectorAll('.eletra').forEach(x=>x.classList.toggle('on',x.dataset.o===an.r));
+    const sc=t.closest('.esec');if(sc&&t.parentNode.classList.contains('eunir')){const us=new Set([...sc.querySelectorAll('.eunir .eletra.on')].map(x=>x.dataset.o));
+      sc.querySelectorAll('.eunir .eletra').forEach(x=>x.classList.toggle('usada',!x.classList.contains('on')&&us.has(x.dataset.o)))}
+    if(an.r){const its=[...document.querySelectorAll('.epagina .eitem')],i=its.indexOf(t.closest('.eitem')),nx=its[i+1];
+      if(nx)setTimeout(()=>{nx.focus({preventScroll:true});nx.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})},350)}}
   else if(a==='lupa')lupaAbrir(t.dataset.sec);
   else if(a==='au-rec')auGrabar(t);
   else if(a==='au-stop'){if(auRec)auRec.mr.stop()}

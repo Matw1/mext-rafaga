@@ -1269,7 +1269,8 @@ function hoyHtml(){
   if(s){const w=E.work[s.id],n=(s.blocks?eParse(s.blocks).secs:[]).filter(x=>x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera').length;
     const hecho=w&&Object.values(w.ans||{}).some(a=>String(a.r||'').trim()||a.hecho),pi=Math.min(((E.pag||{})[s.id]||0)+1,Math.max(1,n));
     let sub,pri=false;
-    if(s.estado==='Corregida')sub='Corregida por el instructor'+(typeof s.nota==='number'&&s.nota>=0?' · '+String(Math.round(s.nota*10)/10).replace('.',',')+'/10':'');
+    if(eNueva(s)){sub='📘 Parte nueva del instructor · por hacer';pri=true}
+    else if(s.estado==='Corregida')sub='Corregida por el instructor'+(typeof s.nota==='number'&&s.nota>=0?' · '+String(Math.round(s.nota*10)/10).replace('.',',')+'/10':'');
     else if((w&&w.sent)||s.estado==='Entregada')sub='Entregada · esperando la corrección';
     else if(hecho){sub=`A medias · vas en la actividad ${pi} de ${n}`;pri=true}
     else{sub='Por hacer'+(n?` · ${n} actividad${n>1?'es':''}`:'');pri=true}
@@ -1707,7 +1708,19 @@ function eRefresh(){const el=document.getElementById('eStat');if(el){const[t,c]=
 /* ---------- Vistas ---------- */
 const eFecha=f=>new Date(f+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
 const E_CHIP={Publicada:'Por hacer',Entregada:'Entregada',Corregida:'Corregida'};
-function eChip(s){const w=E.work[s.id],st=w&&w.sent&&s.estado==='Publicada'?'Entregada':s.estado;return `<span class="echips"><span class="echip" data-st="${esc(st)}">${esc(E_CHIP[st]||st)}${w&&w.sent&&E.outbox.some(o=>o.page===s.id)?' · en cola':''}</span>${eNota(s)}</span>`}
+// Parte nueva: el instructor agregó tareas a una sesión ya entregada/corregida (p. ej. «Parte 2 del día» en la misma página).
+// Si hay una sección de tarea sin ninguna respuesta (ni aquí ni en la última 📤 entrega), se desbloquea y queda así hasta entregar.
+function eNueva(s){
+  if(!s||!s.blocks)return false;const w=E.work[s.id];if(w&&w.nueva)return true;
+  if(!(w&&w.sent)&&s.estado==='Publicada')return false;
+  if((Date.now()-new Date(s.fecha+'T12:00:00'))/864e5>3)return false; // solo sesiones recientes
+  const p=eParse(s.blocks),ent=eEntregaAns(p);if(!(w&&w.sent)&&!ent)return false;
+  const ans=(w&&w.ans)||{},nueva=p.secs.some(sec=>(sec.kind==='tarea'||sec.kind==='practica')&&sec.items.length&&
+    !sec.items.some(b=>{const a=ans[b.id];return a&&(String(a.r||'').trim()||a.hecho)})&&!(ent&&ent.some(g=>g.titulo&&g.titulo===eNorm(sec.title))));
+  if(!nueva)return false;
+  const ww=eWork(s.id);if(ww.sent){ww.prevSent=(ww.prevSent||[]).concat(ww.sent);ww.sent=null}ww.nueva=1;eSave();return true;
+}
+function eChip(s){if(eNueva(s))return `<span class="echips"><span class="echip" data-st="Publicada">📘 Parte nueva</span>${eNota(s)}</span>`;const w=E.work[s.id],st=w&&w.sent&&s.estado==='Publicada'?'Entregada':s.estado;return `<span class="echips"><span class="echip" data-st="${esc(st)}">${esc(E_CHIP[st]||st)}${w&&w.sent&&E.outbox.some(o=>o.page===s.id)?' · en cola':''}</span>${eNota(s)}</span>`}
 // Calificación 1–10 que pone el instructor: solo una referencia, la app no la usa para nada
 // Color de una nota: rojo < 7 · amarillo 7–7,9 · celeste 8–8,5 · verde > 8,5
 const notaNivel=v=>v>8.5?'a':v>=8?'d':v>=7?'b':'c',notaColor=v=>({a:'var(--ok)',d:'var(--cel)',b:'var(--amar)',c:'var(--bad)'})[notaNivel(v)];
@@ -2023,7 +2036,7 @@ function renderSesion(){
   const s=E.ses[eOpen];if(!s){view='estudio';return renderEstudio()}
   const w=eWork(s.id),p=eParse(s.blocks),run=eRunning(w);
   // Entregada o corregida (aquí o desde otro dispositivo): solo lectura
-  const remota=!w.sent&&s.estado!=='Publicada',locked=!!w.sent||remota;
+  const nueva=eNueva(s),remota=!nueva&&!w.sent&&s.estado!=='Publicada',locked=!!w.sent||remota;
   const corr=eCorr(p),ent=remota?eEntregaAns(p):null;
   const tareas=p.secs.filter(x=>x.kind==='tarea'||x.kind==='practica'),todas=p.secs.filter(x=>x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera');
   const secHtml=sec=>{
@@ -2058,6 +2071,7 @@ function renderSesion(){
     ${locked?'':`<div class="ebar"><span>⏱ Total <b id="eTotal">${eFmt(tot)}</b></span>${run?`<span class="muted small">En curso: ${esc((p.secs.find(x=>x.id===run)||{}).title||'')}</span>`:'<span class="muted small">Toca ▶ en cada actividad para cronometrarla</span>'}</div>`}
     ${pi===0&&p.intro.length?`<div class="ebody eintro">${eBlocks(p.intro)}</div>`:''}
     <div class="flujo-prog" aria-hidden="true" style="--p:${((pi+1)/np).toFixed(3)}"><i></i></div>
+    ${nueva?`<div class="card" style="padding:10px 14px"><b>📘 El instructor agregó una parte nueva.</b> <span class="muted small">Respóndela y entrega de nuevo; lo anterior no se borra.</span></div>`:''}
     <div class="epagina">${(pags[pi]||[]).join('')}</div>
     ${pi===np-1&&p.manana.length?p.manana.map(m=>`<section class="esec emanana"><div class="ehead"><div><span class="ek">📚 Estudia para mañana</span><b>${esc(m.title||'Repaso')}</b></div></div><div class="ebody">${eBlocks(m.blocks)}</div></section>`).join(''):''}
     ${pi===np-1&&p.feedback.length?p.feedback.map(f=>`<details class="esec efb" open><summary><span class="ek">${E_LABEL.feedback}</span> <b>Resumen ${esc(f.title||'del instructor')}</b></summary><div class="ebody">${eBlocks(f.blocks)}</div></details>`).join(''):''}
@@ -2590,7 +2604,7 @@ function eEntregar(){
   const now=new Date(),c2=eCollect(s);
   const payload={id:s.id+'-'+now.getTime().toString(36),page:s.id,fecha:s.fecha,enviada:now.toISOString(),
     enviadaTxt:now.toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),minutos:c2.minutos,dudas:c2.dudas,acts:c2.acts};
-  w.sent={at:now.getTime(),id:payload.id};E.outbox.push(payload);if(syncConfigured())bgCola('ent:'+payload.id,'/estudio/entrega',payload);eSave();render();
+  w.sent={at:now.getTime(),id:payload.id};delete w.nueva;E.outbox.push(payload);if(syncConfigured())bgCola('ent:'+payload.id,'/estudio/entrega',payload);eSave();render();
   toast(navigator.onLine===false?'Guardada: se enviará cuando vuelva la conexión':'Entregando…');eSync();
 }
 

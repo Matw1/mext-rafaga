@@ -1715,14 +1715,17 @@ const E_CHIP={Publicada:'Por hacer',Entregada:'Entregada',Corregida:'Corregida'}
 // Parte nueva: el instructor agregó tareas a una sesión ya entregada/corregida (p. ej. «Parte 2 del día» en la misma página).
 // Si hay una sección de tarea sin ninguna respuesta (ni aquí ni en la última 📤 entrega), se desbloquea y queda así hasta entregar.
 function eNueva(s){
-  if(!s||!s.blocks)return false;const w=E.work[s.id];if(w&&w.nueva)return true;
+  if(!s||!s.blocks)return false;const w=E.work[s.id];
+  if(w&&w.nueva===1){delete w.nueva;if(w.prevSent&&w.prevSent.length)w.sent=w.prevSent.pop();eSave()} // marcas viejas: se recalculan
+  if(w&&w.nueva)return true;
   if(!(w&&w.sent)&&s.estado==='Publicada')return false;
   if((Date.now()-new Date(s.fecha+'T12:00:00'))/864e5>3)return false; // solo sesiones recientes
   const p=eParse(s.blocks),ent=eEntregaAns(p);if(!(w&&w.sent)&&!ent)return false;
-  const ans=(w&&w.ans)||{},nueva=p.secs.some(sec=>(sec.kind==='tarea'||sec.kind==='practica')&&sec.items.length&&
+  const corte=s.blocks.findIndex(b=>/^\s*(📤|🧭|🔍|🎮|📚)/u.test(ptxt(b.rt||[]))),pos=id=>s.blocks.findIndex(b=>b.id===id);
+  const ans=(w&&w.ans)||{},nueva=p.secs.some(sec=>(sec.kind==='tarea'||sec.kind==='practica')&&sec.items.length&&(corte<0||pos(sec.id)<corte)&&
     !sec.items.some(b=>{const a=ans[b.id];return a&&(String(a.r||'').trim()||a.hecho)})&&!(ent&&ent.some(g=>g.titulo&&g.titulo===eNorm(sec.title))));
   if(!nueva)return false;
-  const ww=eWork(s.id);if(ww.sent){ww.prevSent=(ww.prevSent||[]).concat(ww.sent);ww.sent=null}ww.nueva=1;eSave();return true;
+  const ww=eWork(s.id);if(ww.sent){ww.prevSent=(ww.prevSent||[]).concat(ww.sent);ww.sent=null}ww.nueva=2;eSave();return true;
 }
 function eChip(s){if(eNueva(s))return `<span class="echips"><span class="echip" data-st="Publicada">📘 Parte nueva</span>${eNota(s)}</span>`;const w=E.work[s.id],st=w&&w.sent&&s.estado==='Publicada'?'Entregada':s.estado;return `<span class="echips"><span class="echip" data-st="${esc(st)}">${esc(E_CHIP[st]||st)}${w&&w.sent&&E.outbox.some(o=>o.page===s.id)?' · en cola':''}</span>${eNota(s)}</span>`}
 // Calificación 1–10 que pone el instructor: solo una referencia, la app no la usa para nada

@@ -2087,7 +2087,10 @@ function renderSesion(){
   const np=Math.max(1,pags.length);E.pag=E.pag||{};const pi=Math.max(0,Math.min(E.pag[s.id]||0,np-1));ePagMeta.pi=pi;eSecsAct=p.secs;
   // cronómetro automático: corre el de la actividad de esta página; no se pausa a mano
   {const act=(meta[pi]||[]).find(x=>(x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera'))||(meta[pi]||[]).find(x=>x.kind==='consulta'&&x.min);
-   if(!locked&&!document.hidden&&act&&run!==act.id){eToggle(s.id,act.id);return renderSesion()}}
+   const hecha=x=>{const ent=eEntregaAns(p),td=p.secs.filter(y=>y.kind==='tarea'||y.kind==='practica'||y.kind==='fuera'),g=ent&&eBuscarGrupo(ent,x,td.indexOf(x));
+     if(g&&g.titulo===eNorm(x.title))return true;
+     return x.items.length&&x.items.every(b=>{const a=w.ans[b.id];return a&&(String(a.r||'').trim()||a.hecho)})};
+   if(!locked&&!document.hidden&&act&&run!==act.id&&!hecha(act)){eToggle(s.id,act.id);return renderSesion()}}
   const nav=`<nav class="epag">${pi>0?'<button class="btn" data-e="pag" data-d="-1">← Anterior</button>':'<span></span>'}<span></span>${pi<np-1?'<button class="btn eprimary" data-e="pag" data-d="1">Siguiente →</button>':'<span></span>'}</nav>`;
   const tot=Object.values(w.tim).reduce((a,t)=>a+eMs(t),0);
   $('#app').innerHTML=`<div class="estudio">

@@ -255,7 +255,7 @@ button.pill{cursor:pointer;font-family:inherit}
 @media (min-width:1100px){body.lado-on #app{margin-left:400px}}
 @media (max-width:1099px){#lado{top:auto;width:100vw;max-height:36vh;border-right:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.14)}body.lado-on #app{padding-bottom:38vh}}.etw table{border-collapse:collapse;min-width:100%;font-size:.92rem}.etw td,.etw th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}.etw th{background:var(--surface2)}
 .etimer{flex:none;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:6px 14px;min-height:40px;font-variant-numeric:tabular-nums;font-weight:700}
-.etimer.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.etimer.on{background:var(--text);color:var(--bg);border-color:var(--text)}.etimer{display:inline-flex;align-items:center;gap:4px;position:relative;overflow:hidden}.etimer.cd::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:var(--accent)}.etimer.over{color:var(--accent)}.etimer.on.over{background:var(--surface2);color:var(--accent);border-color:var(--accent)}
 .eitem{padding:10px 0;border-top:1px solid var(--line)}.eitem:first-child{border-top:0}
 .eprompt{display:flex;gap:10px;margin-bottom:8px}.enum{flex:none;width:24px;height:24px;border-radius:7px;background:var(--surface2);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .estudio textarea,.estudio input[type="text"]{width:100%;font:inherit;font-size:1.1rem;line-height:1.6;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
@@ -405,7 +405,7 @@ body.flujo #app{max-width:680px}
 .flujo-prog i{display:block;height:100%;width:calc(var(--p) * 100%);background:var(--accent);border-radius:0 3px 3px 0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
 body.flujo #etoc{opacity:.3;transition:opacity .25s}body.flujo #etoc:hover,body.flujo #etoc:focus-within{opacity:1}body.flujo #etoc .toc-p{display:none}
 @media (prefers-reduced-motion:reduce){.flujo-prog i{transition:none}}
-body.flujo .ebar .muted.small{display:none}
+body.flujo .ebar .muted.small:not(#eFalta){display:none}.efalta-bar:has(#eFalta:empty){display:none}#eFalta{margin-left:auto;font-weight:600;color:var(--text)}
 body.flujo .eitem{padding:14px 10px;margin:0 -10px;border-radius:14px;font-size:1.04rem;line-height:1.7;transition:background-color .25s,opacity .25s,box-shadow .25s}
 body.flujo .eitem:focus-within{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
 body.flujo .esec:has(.eitem:focus-within) .eitem:not(:focus-within){opacity:.5}
@@ -1459,7 +1459,7 @@ function bnavPintar(){let el=document.getElementById('bnav');const ver=!['drill'
   const b=(k,at,ic,t)=>`<button ${at} class="${act===k?'on':''}"${act===k?' aria-current="page"':''}>${ic}<span>${t}</span></button>`;
   const h=`<div class="in">${b('home','data-e="tab-juego"',ICO.casa,'Inicio')}${b('estudio','data-e="tab-estudio"',ICO.libro,'Estudio')}${b('prog','data-act="prog"',ICO.sube,'Progreso')}${b('stats','data-act="stats"',ICO.barras,'Estadísticas')}</div>`;
   if(el.innerHTML!==h)el.innerHTML=h}
-function render(){applyTheme();const y=window.scrollY,cambio=view!==lastView||eOpen!==lastOpen;if(view==='tabla')return renderTablaDia();if(view==='home')renderHome();else if(view==='drill')renderDrill();else if(view==='end')renderEnd();else if(view==='estudio')renderEstudio();else if(view==='sesion')renderSesion();else if(view==='prog')renderProg();else if(view==='simu')renderSimHoja();else renderStats();
+function render(){applyTheme();if(view!=='sesion')ePausaTodo();const y=window.scrollY,cambio=view!==lastView||eOpen!==lastOpen;if(view==='tabla')return renderTablaDia();if(view==='home')renderHome();else if(view==='drill')renderDrill();else if(view==='end')renderEnd();else if(view==='estudio')renderEstudio();else if(view==='sesion')renderSesion();else if(view==='prog')renderProg();else if(view==='simu')renderSimHoja();else renderStats();
   if(view!=='drill'&&(view!==lastView||eOpen!==lastOpen))window.scrollTo(0,0);else if(view==='sesion'||view==='estudio')window.scrollTo(0,y);lastView=view;lastOpen=eOpen;ladoPintar();tocPintar();bnavPintar();
   if(cambio&&view!=='drill'){const a=document.getElementById('app');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter');clearTimeout(render.t);render.t=setTimeout(()=>a.classList.remove('enter'),1400)}}
 
@@ -1574,7 +1574,7 @@ function eBlocks(list){
 }
 
 /* ---------- Cronómetros: guardan la hora de inicio, sobreviven al cierre ---------- */
-const eMs=t=>t?(t.acc||0)+(t.start?Date.now()-t.start:0):0;
+let eSecsAct=null;const eMs=t=>t?(t.acc||0)+(t.start?Date.now()-t.start:0):0;
 const eFmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(ss).padStart(2,'0')};
 function eRunning(w){for(const[k,t]of Object.entries(w.tim))if(t.start)return k;return null}
 function eToggle(id,sec){
@@ -1592,11 +1592,16 @@ function eAutoTimer(el){
   eToggle(eOpen,sec);
   document.querySelectorAll('[data-e="timer"]').forEach(b=>{const on=eRunning(w)===b.dataset.sec;b.classList.toggle('on',on);if(b.firstChild&&b.firstChild.nodeType===3)b.firstChild.nodeValue=(on?'⏸':'▶')+' '});
 }
+function ePausaTodo(){let n=0;for(const[sid,w]of Object.entries(E.work)){if(w.sent)continue;const run=eRunning(w);if(run){const t=w.tim[run];t.acc=(t.acc||0)+Date.now()-t.start;t.start=null;t.t=Date.now();bMark(sid,'t:'+run);n++}}if(n)eSave()}
+const eQueda=(ms,min)=>{const r=min*60000-ms;return r>=0?eFmt(r):'+'+eFmt(-r)};
+function eFaltaTxt(secs,w){let f=0,tot=0;for(const x of secs){if(!x.min)continue;tot+=x.min;f+=Math.max(0,x.min*60000-eMs(w.tim[x.id]))}return tot?`Te faltan ~${Math.ceil(f/60000)} min de ${tot}`:''}
 function eStopAll(w){const run=eRunning(w);if(run){const t=w.tim[run];t.acc=(t.acc||0)+Date.now()-t.start;t.start=null}}
 function eTick(){
   if(view==='simu'){const el=document.getElementById('simT');if(el&&E.sim&&E.sim.start)el.textContent=eFmt(Date.now()-E.sim.start);return}
   if(view!=='sesion'||!eOpen)return;const w=eWork(eOpen);let total=0;
-  document.querySelectorAll('[data-tm]').forEach(el=>{const ms=eMs(w.tim[el.dataset.tm]);el.textContent=eFmt(ms)});
+  document.querySelectorAll('[data-tm]').forEach(el=>{const ms=eMs(w.tim[el.dataset.tm]),min=+el.dataset.min||0;
+    if(min){el.textContent=eQueda(ms,min);const box=el.closest('.etimer');if(box){box.classList.toggle('over',ms>min*60000);box.style.setProperty('--p',Math.min(1,ms/(min*60000)).toFixed(3))}}else el.textContent=eFmt(ms)});
+  const fe=document.getElementById('eFalta');if(fe&&eSecsAct)fe.textContent=eFaltaTxt(eSecsAct,w);
   for(const t of Object.values(w.tim))total+=eMs(t);
   const tt=document.getElementById('eTotal');if(tt)tt.textContent=eFmt(total);
 }
@@ -2068,7 +2073,7 @@ function renderSesion(){
       return eItemHtml(s.id,sec,sec.items[b.idx],b.idx,locked,c);
     }).join('');
     // 📘 Consulta lleva cronómetro solo si el instructor le puso tiempo sugerido («· N min»)
-    const timer=inter||(sec.kind==='consulta'&&sec.min&&!remota)?`<button class="etimer ${run===sec.id?'on':''}" data-e="timer" data-sec="${sec.id}" ${locked?'disabled':''}>${run===sec.id?'⏸':'▶'} <span data-tm="${sec.id}">${eFmt(eMs(w.tim[sec.id]))}</span></button>${!locked&&run!==sec.id&&eMs(w.tim[sec.id])>0?`<button class="etreset" data-e="timer-reset" data-sec="${sec.id}" title="Poner el tiempo en 0" aria-label="Poner el tiempo en 0">↺</button>`:''}`:'';
+    const ms0=eMs(w.tim[sec.id]),timer=inter||(sec.kind==='consulta'&&sec.min&&!remota)?`<span class="etimer ${run===sec.id?'on':''} ${sec.min?'cd':''} ${sec.min&&ms0>sec.min*60000?'over':''}" data-sec="${sec.id}" style="--p:${sec.min?Math.min(1,ms0/(sec.min*60000)).toFixed(3):0}" title="${sec.min?'Tiempo que queda (estimado del instructor)':'Tiempo en esta actividad'}">${sec.min?'⏳':'⏱'} <span data-tm="${sec.id}" data-min="${sec.min||''}">${sec.min?eQueda(ms0,sec.min):eFmt(ms0)}</span></span>`:'';
     if(sec.kind==='consulta')return `<details class="esec econs" open><summary><span class="ek">${E_LABEL.consulta}</span> ${esc(sec.title)}</summary><div class="ebody">${body}</div></details>`;
     return `<section class="esec" data-k="${sec.kind}"><div class="ehead"><div><span class="ek">${E_LABEL[sec.oral?'oral':sec.kind]||''}</span><b>${esc(sec.kind==='texto'?sec.head:sec.title)}</b>${typeof cuenta!=='undefined'?cuenta:''}${sec.min?`<span class="muted small"> · sugerido ${sec.min} min</span>`:''}</div><div class="eheadr">${(sec.kind==='tarea'||sec.kind==='practica')&&!locked&&lupaOk(sec)?`<button class="elupa" data-e="lupa" data-sec="${sec.id}" title="Consultar Materia y Referencia sin salir" aria-label="Consultar Materia y Referencia">🔍</button>`:''}${timer}</div></div><div class="ebody">${body}</div></section>`;
   };
@@ -2079,14 +2084,16 @@ function renderSesion(){
   // para el índice de la derecha: título de cada página y si ya escribiste algo en ella
   const escrito=x=>x.items.some(b=>{const a=w.ans[b.id];return a&&(String(a.r||'').trim()||a.hecho||a.duda)});
   ePagMeta=meta.map(l=>{const m=l.find(x=>x.kind!=='consulta'&&x.kind!=='texto')||l[0];return{t:(E_LABEL[m.oral?'oral':m.kind]||'')+' · '+(m.title||m.head||''),ok:l.some(escrito)}});
-  const np=Math.max(1,pags.length);E.pag=E.pag||{};const pi=Math.max(0,Math.min(E.pag[s.id]||0,np-1));ePagMeta.pi=pi;
-  const nav=`<nav class="epag">${pi>0?'<button class="btn" data-e="pag" data-d="-1">← Anterior</button>':'<span></span>'}<span class="epag-n">${pags.map((_,i)=>i<pi?`<button class="ok" data-e="pagir" data-i="${i}" title="Ver la actividad ${i+1}" aria-label="Ver la actividad ${i+1}"></button>`:`<i class="${i===pi?'on':''}"></i>`).join('')}<small>Actividad ${pi+1} de ${np}</small></span>${pi<np-1?'<button class="btn eprimary" data-e="pag" data-d="1">Siguiente →</button>':'<span></span>'}</nav>`;
+  const np=Math.max(1,pags.length);E.pag=E.pag||{};const pi=Math.max(0,Math.min(E.pag[s.id]||0,np-1));ePagMeta.pi=pi;eSecsAct=p.secs;
+  // cronómetro automático: corre el de la actividad de esta página; no se pausa a mano
+  {const act=(meta[pi]||[]).find(x=>(x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera'))||(meta[pi]||[]).find(x=>x.kind==='consulta'&&x.min);
+   if(!locked&&!document.hidden&&act&&run!==act.id){eToggle(s.id,act.id);return renderSesion()}}
+  const nav=`<nav class="epag">${pi>0?'<button class="btn" data-e="pag" data-d="-1">← Anterior</button>':'<span></span>'}<span></span>${pi<np-1?'<button class="btn eprimary" data-e="pag" data-d="1">Siguiente →</button>':'<span></span>'}</nav>`;
   const tot=Object.values(w.tim).reduce((a,t)=>a+eMs(t),0);
   $('#app').innerHTML=`<div class="estudio">
     <div class="row"><button class="icon-btn" data-e="back" aria-label="Volver">←</button><div style="min-width:0"><div class="muted small">${esc(eFecha(s.fecha))}</div><b class="etitle">${esc(s.titulo||'Sesión')}</b></div><span class="sp"></span>${eChip(s)}</div>
-    ${locked?'':`<div class="ebar"><span>⏱ Total <b id="eTotal">${eFmt(tot)}</b></span>${run?`<span class="muted small">En curso: ${esc((p.secs.find(x=>x.id===run)||{}).title||'')}</span>`:'<span class="muted small">Toca ▶ en cada actividad para cronometrarla</span>'}</div>`}
+    ${locked?'':`<div class="ebar efalta-bar"><span class="muted small" id="eFalta">${eFaltaTxt(p.secs,w)}</span></div>`}
     ${pi===0&&p.intro.length?`<div class="ebody eintro">${eBlocks(p.intro)}</div>`:''}
-    <div class="flujo-prog" aria-hidden="true" style="--p:${((pi+1)/np).toFixed(3)}"><i></i></div>
     ${nueva?`<div class="card" style="padding:10px 14px"><b>📘 El instructor agregó una parte nueva.</b> <span class="muted small">Respóndela y entrega de nuevo; lo anterior no se borra.</span></div>`:''}
     <div class="epagina">${(pags[pi]||[]).join('')}</div>
     ${pi===np-1&&p.manana.length?p.manana.map(m=>`<section class="esec emanana"><div class="ehead"><div><span class="ek">📚 Estudia para mañana</span><b>${esc(m.title||'Repaso')}</b></div></div><div class="ebody">${eBlocks(m.blocks)}</div></section>`).join(''):''}
@@ -2724,7 +2731,7 @@ function eClick(t){
   else if(a==='open'){eOpen=t.dataset.id;view='sesion';render();bSync();if(!E.ultimo||E.ultimo.id!==eOpen){E.ultimo={id:eOpen,y:0,sec:'',t:Date.now()};eSave()}}
   else if(a==='volver'){const u=E.ultimo;if(!u||!E.ses[u.id])return;eOpen=u.id;view='sesion';render();bSync();requestAnimationFrame(()=>window.scrollTo(0,u.y||0))}
   else if(a==='back'){lupaCerrar();if(eOpen){const w=eWork(eOpen);if(eRunning(w)){eStopAll(w);eSave()}}view='estudio';eOpen=null;render()}
-  else if(a==='timer'){eToggle(eOpen,t.dataset.sec);render()}
+  
   else if(a==='timer-reset'){if(!confirm('¿Poner el tiempo de esta actividad en 0?'))return;const sec=t.dataset.sec,w=eWork(eOpen);w.tim[sec]={acc:0,start:null,t:Date.now()};bMark(eOpen,'t:'+sec);eSave();bSoon(800);render()}
   else if(a==='entregar')eEntregar();
   else if(a==='copiar'){const s=E.ses[eOpen];if(s)eCopy(eTexto(s,eCollect(s)))}
@@ -2990,7 +2997,7 @@ if(typeof document!=='undefined'){
   addEventListener('offline',()=>{syncState=syncConfigured()?'offline':'off';refreshSync()});
   // versión nueva de la app: se revisa cada minuto mientras está a la vista (antes solo al volver a abrirla)
   setInterval(()=>{if(!document.hidden)buscarVersion()},60000);addEventListener('online',buscarVersion);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){const cortado=eRecuperaCron();eLatido();if(cortado&&view==='sesion')render();syncNow();eSync();bSync();buscarVersion()}else{eLatido();bCorriendo();eSave();bSync(true)}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){const cortado=eRecuperaCron();eLatido();if(view==='sesion')render();syncNow();eSync();bSync();buscarVersion()}else{eLatido();ePausaTodo();bCorriendo();eSave();bSync(true)}});
   bSync();setInterval(()=>{if(!document.hidden&&view!=='drill')bSync()},15000);
   setInterval(()=>{if(!document.hidden&&view!=='drill')eSync()},180000);
   setInterval(()=>{if(view==='home'||view==='stats')syncNow()},120000);

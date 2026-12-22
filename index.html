@@ -470,7 +470,7 @@ button:active:not(:disabled),.ecard:active,.lesson:active,.mode:active{transform
 /* selección: pequeño rebote */
 .pop{animation:aPop .32s cubic-bezier(.2,.8,.2,1)}
 #app.enter .everd{animation:aPop .4s cubic-bezier(.2,.8,.2,1) both}
-.etimer.on{animation:aGlow 1.8s ease-in-out infinite}
+.etimer.on{animation:aGlow 1.8s ease-in-out infinite}.epagina:has(.etimer.on) .etimer:not(.on){opacity:.4}.econs summary:has(.etimer){display:flex;align-items:center;gap:8px}.econs summary .ectit{flex:1;min-width:0}
 .lp-it{animation:aIn .4s cubic-bezier(.2,.8,.2,1) both}
 #lado{animation:aSlideL .35s cubic-bezier(.2,.8,.2,1)}
 #etoc{animation:aFade .5s .2s both}
@@ -1587,18 +1587,26 @@ function eToggle(id,sec){
    (y el de la sección anterior se detiene). Sin re-dibujar la pantalla, para no perder el foco. */
 function eAutoTimer(el){
   if(view!=='sesion'||!eOpen||!el||!el.closest)return;const w=eWork(eOpen);if(w.sent)return;
-  const btn=el.closest('section')?.querySelector('[data-e="timer"]');if(!btn||btn.disabled)return;
+  const btn=el.closest('section')?.querySelector('.etimer');if(!btn)return;
   const sec=btn.dataset.sec;if(eRunning(w)===sec)return;
   eToggle(eOpen,sec);
-  document.querySelectorAll('[data-e="timer"]').forEach(b=>{const on=eRunning(w)===b.dataset.sec;b.classList.toggle('on',on);if(b.firstChild&&b.firstChild.nodeType===3)b.firstChild.nodeValue=(on?'⏸':'▶')+' '});
+  eRelojes(w);
 }
+let ePagT=null;
+const eRelojes=w=>{const r=eRunning(w);document.querySelectorAll('.etimer').forEach(b=>b.classList.toggle('on',r===b.dataset.sec))};
+const eLee=w=>ePagT.refs.find(x=>eMs(w.tim[x.id])<x.min*60000);
+// la consulta llegó a 0: sigue la siguiente consulta de la página o el ejercicio
+function eSigue(w){if(!ePagT||ePagT.s!==eOpen||ePagT.hecha||w.sent)return;const run=eRunning(w),c=ePagT.refs.find(x=>x.id===run);if(!c||eMs(w.tim[run])<c.min*60000)return;
+  const n=eLee(w)||ePagT.tarea;if(n){eToggle(eOpen,n.id);eRelojes(w)}}
+// tocar una pregunta mientras corre la consulta: pasa al ejercicio
+function eTocaItem(t){if(view!=='sesion'||!eOpen||!ePagT||ePagT.s!==eOpen||ePagT.hecha||!t.closest)return;const it=t.closest('.eitem');if(it&&ePagT.refs.some(x=>x.id===eRunning(eWork(eOpen))))eAutoTimer(it)}
 function ePausaTodo(){let n=0;for(const[sid,w]of Object.entries(E.work)){if(w.sent)continue;const run=eRunning(w);if(run){const t=w.tim[run];t.acc=(t.acc||0)+Date.now()-t.start;t.start=null;t.t=Date.now();bMark(sid,'t:'+run);n++}}if(n)eSave()}
 const eQueda=(ms,min)=>{const r=min*60000-ms;return r>=0?eFmt(r):'+'+eFmt(-r)};
 function eFaltaTxt(secs,w){let f=0,tot=0;for(const x of secs){if(!x.min)continue;tot+=x.min;f+=Math.max(0,x.min*60000-eMs(w.tim[x.id]))}return tot?`Te faltan ~${Math.ceil(f/60000)} min de ${tot}`:''}
 function eStopAll(w){const run=eRunning(w);if(run){const t=w.tim[run];t.acc=(t.acc||0)+Date.now()-t.start;t.start=null}}
 function eTick(){
   if(view==='simu'){const el=document.getElementById('simT');if(el&&E.sim&&E.sim.start)el.textContent=eFmt(Date.now()-E.sim.start);return}
-  if(view!=='sesion'||!eOpen)return;const w=eWork(eOpen);let total=0;
+  if(view!=='sesion'||!eOpen)return;const w=eWork(eOpen);let total=0;eSigue(w);
   document.querySelectorAll('[data-tm]').forEach(el=>{const ms=eMs(w.tim[el.dataset.tm]),min=+el.dataset.min||0;
     if(min){el.textContent=eQueda(ms,min);const box=el.closest('.etimer');if(box){box.classList.toggle('over',ms>min*60000);box.style.setProperty('--p',Math.min(1,ms/(min*60000)).toFixed(3))}}else el.textContent=eFmt(ms)});
   const fe=document.getElementById('eFalta');if(fe&&eSecsAct)fe.textContent=eFaltaTxt(eSecsAct,w);
@@ -2077,7 +2085,7 @@ function renderSesion(){
     }).join('');
     // 📘 Consulta lleva cronómetro solo si el instructor le puso tiempo sugerido («· N min»)
     const ms0=eMs(w.tim[sec.id]),timer=inter||(sec.kind==='consulta'&&sec.min&&!remota)?`<span class="etimer ${run===sec.id?'on':''} ${sec.min?'cd':''} ${sec.min&&ms0>sec.min*60000?'over':''}" data-sec="${sec.id}" style="--p:${sec.min?Math.min(1,ms0/(sec.min*60000)).toFixed(3):0}" title="${sec.min?'Tiempo que queda (estimado del instructor)':'Tiempo en esta actividad'}">${sec.min?'⏳':'⏱'} <span data-tm="${sec.id}" data-min="${sec.min||''}">${sec.min?eQueda(ms0,sec.min):eFmt(ms0)}</span></span>`:'';
-    if(sec.kind==='consulta')return `<details class="esec econs" open><summary><span class="ek">${E_LABEL.consulta}</span> ${esc(sec.title)}</summary><div class="ebody">${body}</div></details>`;
+    if(sec.kind==='consulta')return `<details class="esec econs" open><summary><span class="ek">${E_LABEL.consulta}</span> <span class="ectit">${esc(sec.title)}</span>${locked?'':timer}</summary><div class="ebody">${body}</div></details>`;
     return `<section class="esec" data-k="${sec.kind}"><div class="ehead"><div><span class="ek">${E_LABEL[sec.oral?'oral':sec.kind]||''}</span><b>${esc(sec.kind==='texto'?sec.head:sec.title)}</b>${typeof cuenta!=='undefined'?cuenta:''}${sec.min?`<span class="muted small"> · sugerido ${sec.min} min</span>`:''}</div><div class="eheadr">${(sec.kind==='tarea'||sec.kind==='practica')&&!locked&&lupaOk(sec)?`<button class="elupa" data-e="lupa" data-sec="${sec.id}" title="Consultar Materia y Referencia sin salir" aria-label="Consultar Materia y Referencia">🔍</button>`:''}${timer}</div></div><div class="ebody">${body}</div></section>`;
   };
   // Por páginas (prueba): una actividad por página; la 📘 Consulta va en la misma página que la tarea que sigue
@@ -2089,11 +2097,15 @@ function renderSesion(){
   ePagMeta=meta.map(l=>{const m=l.find(x=>x.kind!=='consulta'&&x.kind!=='texto')||l[0];return{t:(E_LABEL[m.oral?'oral':m.kind]||'')+' · '+(m.title||m.head||''),ok:l.some(escrito)}});
   const np=Math.max(1,pags.length);E.pag=E.pag||{};const pi=Math.max(0,Math.min(E.pag[s.id]||0,np-1));ePagMeta.pi=pi;eSecsAct=p.secs;
   // cronómetro automático: corre el de la actividad de esta página; no se pausa a mano
-  {const act=(meta[pi]||[]).find(x=>(x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera'))||(meta[pi]||[]).find(x=>x.kind==='consulta'&&x.min);
+  // en orden: primero la 📘 Consulta con minutos; pasa al ejercicio al tocar una pregunta o cuando la consulta llega a 0
+  {const pg=meta[pi]||[],tarea=pg.find(x=>x.kind==='tarea'||x.kind==='practica'||x.kind==='fuera'),refs=pg.filter(x=>x.kind==='consulta'&&x.min);ePagT={s:s.id,refs,tarea,hecha:false};
+   const lee=eLee(w),act=tarea?(eMs(w.tim[tarea.id])>0?tarea:lee||tarea):lee||refs[refs.length-1];
    const hecha=x=>{const ent=eEntregaAns(p),td=p.secs.filter(y=>y.kind==='tarea'||y.kind==='practica'||y.kind==='fuera'),g=ent&&eBuscarGrupo(ent,x,td.indexOf(x));
      if(g&&g.titulo===eNorm(x.title))return true;
      return x.items.length&&x.items.every(b=>{const a=w.ans[b.id];return a&&(String(a.r||'').trim()||a.hecho)})};
-   if(!locked&&!document.hidden&&act&&run!==act.id&&!hecha(act)){eToggle(s.id,act.id);return renderSesion()}}
+   ePagT.hecha=!!tarea&&hecha(tarea);
+   if(!locked&&ePagT.hecha){if(run&&run!==tarea.id){eToggle(s.id,run);return renderSesion()}} // ya respondida: no arranca nada, ni sigue el reloj de otra página
+   else if(!locked&&!document.hidden&&act&&run!==act.id){eToggle(s.id,act.id);return renderSesion()}}
   const nav=`<nav class="epag">${pi>0?'<button class="btn" data-e="pag" data-d="-1">← Anterior</button>':'<span></span>'}<span></span>${pi<np-1?'<button class="btn eprimary" data-e="pag" data-d="1">Siguiente →</button>':'<span></span>'}</nav>`;
   const tot=Object.values(w.tim).reduce((a,t)=>a+eMs(t),0);
   $('#app').innerHTML=`<div class="estudio">
@@ -3014,6 +3026,7 @@ function onKey(e){
 }
 if(typeof document!=='undefined'){
   document.addEventListener('click',onClick);
+  document.addEventListener('click',e=>eTocaItem(e.target));
   document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('.chart [data-tip]');if(t)verTip(t)});
   document.addEventListener('keydown',onKey);
   $('#imp').addEventListener('change',e=>{
